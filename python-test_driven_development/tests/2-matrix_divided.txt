@@ -1,0 +1,142 @@
+=============================
+Test cases for matrix_divided
+=============================
+
+Import the function:
+
+    >>> matrix_divided = __import__('2-matrix_divided').matrix_divided
+
+Normal division, rounded to 2 decimal places (the original is not modified):
+
+    >>> matrix = [[1, 2, 3], [4, 5, 6]]
+    >>> matrix_divided(matrix, 3)
+    [[0.33, 0.67, 1.0], [1.33, 1.67, 2.0]]
+    >>> matrix
+    [[1, 2, 3], [4, 5, 6]]
+
+A new matrix is returned:
+
+    >>> matrix_divided(matrix, 1) is matrix
+    False
+
+Floats, negatives and a float divisor:
+
+    >>> matrix_divided([[1.5, -2.5], [3, 4.25]], 2)
+    [[0.75, -1.25], [1.5, 2.12]]
+
+    >>> matrix_divided([[10, 20]], 2.5)
+    [[4.0, 8.0]]
+
+    >>> matrix_divided([[10, 20]], -5)
+    [[-2.0, -4.0]]
+
+A single element and a single row:
+
+    >>> matrix_divided([[7]], 2)
+    [[3.5]]
+
+    >>> matrix_divided([[0, 0, 0]], 4)
+    [[0.0, 0.0, 0.0]]
+
+Rows without elements (the rows are all the same size):
+
+    >>> matrix_divided([[]], 3)
+    [[]]
+
+    >>> matrix_divided([[], []], 3)
+    [[], []]
+
+Infinity as a divisor:
+
+    >>> matrix_divided([[1, 2]], float('inf'))
+    [[0.0, 0.0]]
+
+matrix is not a list of lists of numbers:
+
+    >>> matrix_divided("not a matrix", 3)
+    Traceback (most recent call last):
+    TypeError: matrix must be a matrix (list of lists) of integers/floats
+
+    >>> matrix_divided(None, 3)
+    Traceback (most recent call last):
+    TypeError: matrix must be a matrix (list of lists) of integers/floats
+
+    >>> matrix_divided([], 3)
+    Traceback (most recent call last):
+    TypeError: matrix must be a matrix (list of lists) of integers/floats
+
+    >>> matrix_divided([1, 2, 3], 3)
+    Traceback (most recent call last):
+    TypeError: matrix must be a matrix (list of lists) of integers/floats
+
+    >>> matrix_divided([(1, 2), (3, 4)], 3)
+    Traceback (most recent call last):
+    TypeError: matrix must be a matrix (list of lists) of integers/floats
+
+    >>> matrix_divided([[1, 2], "ab"], 3)
+    Traceback (most recent call last):
+    TypeError: matrix must be a matrix (list of lists) of integers/floats
+
+    >>> matrix_divided([[1, "a"], [3, 4]], 3)
+    Traceback (most recent call last):
+    TypeError: matrix must be a matrix (list of lists) of integers/floats
+
+    >>> matrix_divided([[1, None]], 3)
+    Traceback (most recent call last):
+    TypeError: matrix must be a matrix (list of lists) of integers/floats
+
+Rows with different sizes:
+
+    >>> matrix_divided([[1, 2, 3], [4, 5]], 3)
+    Traceback (most recent call last):
+    TypeError: Each row of the matrix must have the same size
+
+    >>> matrix_divided([[1], [2, 3]], 3)
+    Traceback (most recent call last):
+    TypeError: Each row of the matrix must have the same size
+
+    >>> matrix_divided([[], [1]], 3)
+    Traceback (most recent call last):
+    TypeError: Each row of the matrix must have the same size
+
+div is not a number:
+
+    >>> matrix_divided([[1, 2], [3, 4]], "3")
+    Traceback (most recent call last):
+    TypeError: div must be a number
+
+    >>> matrix_divided([[1, 2], [3, 4]], None)
+    Traceback (most recent call last):
+    TypeError: div must be a number
+
+    >>> matrix_divided([[1, 2], [3, 4]], [3])
+    Traceback (most recent call last):
+    TypeError: div must be a number
+
+div is 0:
+
+    >>> matrix_divided([[1, 2], [3, 4]], 0)
+    Traceback (most recent call last):
+    ZeroDivisionError: division by zero
+
+    >>> matrix_divided([[1, 2], [3, 4]], 0.0)
+    Traceback (most recent call last):
+    ZeroDivisionError: division by zero
+
+Missing arguments:
+
+    >>> matrix_divided([[1, 2]])  # doctest: +ELLIPSIS
+    Traceback (most recent call last):
+    TypeError: ...matrix_divided() missing 1 required positional argument: 'div'
+
+    >>> matrix_divided()  # doctest: +ELLIPSIS
+    Traceback (most recent call last):
+    TypeError: ...matrix_divided() missing 2 required positional arguments: 'matrix' and 'div'
+
+Docstrings:
+
+    >>> len(__import__('2-matrix_divided').__doc__) > 0
+    True
+
+    >>> len(matrix_divided.__doc__) > 0
+    True

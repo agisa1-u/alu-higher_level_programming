@@ -1,0 +1,117 @@
+==========================
+Test cases for add_integer
+==========================
+
+Import the function:
+
+    >>> add_integer = __import__('0-add_integer').add_integer
+
+Two integers:
+
+    >>> add_integer(1, 2)
+    3
+
+    >>> add_integer(100, -2)
+    98
+
+Default value of b (98):
+
+    >>> add_integer(2)
+    100
+
+    >>> add_integer(-98)
+    0
+
+Zero and negatives:
+
+    >>> add_integer(0, 0)
+    0
+
+    >>> add_integer(-5, -6)
+    -11
+
+Floats are cast to integers first:
+
+    >>> add_integer(100.3, -2)
+    98
+
+    >>> add_integer(2.9, 3.9)
+    5
+
+    >>> add_integer(-2.9, 1)
+    -1
+
+    >>> add_integer(1.5)
+    99
+
+The result is an integer:
+
+    >>> type(add_integer(1.5, 2.5))
+    <class 'int'>
+
+Big numbers:
+
+    >>> add_integer(10 ** 20, 1)
+    100000000000000000001
+
+b is not a number:
+
+    >>> add_integer(4, "School")
+    Traceback (most recent call last):
+    TypeError: b must be an integer
+
+    >>> add_integer(4, None)
+    Traceback (most recent call last):
+    TypeError: b must be an integer
+
+    >>> add_integer(4, [1])
+    Traceback (most recent call last):
+    TypeError: b must be an integer
+
+a is not a number:
+
+    >>> add_integer(None)
+    Traceback (most recent call last):
+    TypeError: a must be an integer
+
+    >>> add_integer("a", 2)
+    Traceback (most recent call last):
+    TypeError: a must be an integer
+
+    >>> add_integer({"a": 1}, 2)
+    Traceback (most recent call last):
+    TypeError: a must be an integer
+
+    >>> add_integer((1, 2), 2)
+    Traceback (most recent call last):
+    TypeError: a must be an integer
+
+Both are not numbers (a is checked first):
+
+    >>> add_integer("a", "b")
+    Traceback (most recent call last):
+    TypeError: a must be an integer
+
+NaN and infinity cannot be cast to an integer:
+
+    >>> add_integer(float('nan'))
+    Traceback (most recent call last):
+    ValueError: cannot convert float NaN to integer
+
+    >>> add_integer(float('inf'), 1)
+    Traceback (most recent call last):
+    OverflowError: cannot convert float infinity to integer
+
+Missing argument:
+
+    >>> add_integer()  # doctest: +ELLIPSIS
+    Traceback (most recent call last):
+    TypeError: ...add_integer() missing 1 required positional argument: 'a'
+
+Docstrings:
+
+    >>> len(__import__('0-add_integer').__doc__) > 0
+    True
+
+    >>> len(add_integer.__doc__) > 0
+    True

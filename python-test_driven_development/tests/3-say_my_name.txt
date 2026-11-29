@@ -1,0 +1,74 @@
+=============================
+Test cases for say_my_name
+=============================
+
+Import the function:
+
+    >>> say_my_name = __import__('3-say_my_name').say_my_name
+
+First name and last name:
+
+    >>> say_my_name("John", "Smith")
+    My name is John Smith
+
+    >>> say_my_name("Walter", "White")
+    My name is Walter White
+
+Only the first name (a space is left at the end):
+
+    >>> say_my_name("Bob")
+    My name is Bob 
+
+Empty strings are strings:
+
+    >>> say_my_name("", "")
+    My name is  
+
+Special characters:
+
+    >>> say_my_name("Jean-Luc", "O'Brien")
+    My name is Jean-Luc O'Brien
+
+first_name is not a string:
+
+    >>> say_my_name(12, "White")
+    Traceback (most recent call last):
+    TypeError: first_name must be a string
+
+    >>> say_my_name(None)
+    Traceback (most recent call last):
+    TypeError: first_name must be a string
+
+    >>> say_my_name(["John"], "Smith")
+    Traceback (most recent call last):
+    TypeError: first_name must be a string
+
+last_name is not a string:
+
+    >>> say_my_name("John", 12)
+    Traceback (most recent call last):
+    TypeError: last_name must be a string
+
+    >>> say_my_name("John", None)
+    Traceback (most recent call last):
+    TypeError: last_name must be a string
+
+Both are not strings (first_name is checked first):
+
+    >>> say_my_name(1, 2)
+    Traceback (most recent call last):
+    TypeError: first_name must be a string
+
+Missing argument:
+
+    >>> say_my_name()  # doctest: +ELLIPSIS
+    Traceback (most recent call last):
+    TypeError: ...say_my_name() missing 1 required positional argument: 'first_name'
+
+Docstrings:
+
+    >>> len(__import__('3-say_my_name').__doc__) > 0
+    True
+
+    >>> len(say_my_name.__doc__) > 0
+    True

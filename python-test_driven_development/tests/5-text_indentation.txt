@@ -1,0 +1,88 @@
+==============================
+Test cases for text_indentation
+==============================
+
+Import the function:
+
+    >>> text_indentation = __import__('5-text_indentation').text_indentation
+
+2 new lines after '.', '?' and ':' (the last line has no new line, "|" marks its end):
+
+    >>> text_indentation("Hello. How are you? Fine: thanks"); print("|")
+    Hello.
+    <BLANKLINE>
+    How are you?
+    <BLANKLINE>
+    Fine:
+    <BLANKLINE>
+    thanks|
+
+A text ending with a special character ends with 2 new lines:
+
+    >>> text_indentation("Hello.")
+    Hello.
+    <BLANKLINE>
+
+No space at the beginning or at the end of a printed line:
+
+    >>> text_indentation("   Leading spaces.    Middle   spaces?   Trailing   "); print("|")
+    Leading spaces.
+    <BLANKLINE>
+    Middle   spaces?
+    <BLANKLINE>
+    Trailing|
+
+Special characters in a row:
+
+    >>> text_indentation("a.?b"); print("|")
+    a.
+    <BLANKLINE>
+    ?
+    <BLANKLINE>
+    b|
+
+A text without special characters:
+
+    >>> text_indentation("Just some words"); print("|")
+    Just some words|
+
+An empty text and a text with only spaces print nothing:
+
+    >>> text_indentation("")
+
+    >>> text_indentation("     "); print("|")
+    |
+
+A text with only a special character:
+
+    >>> text_indentation(":")
+    :
+    <BLANKLINE>
+
+text is not a string:
+
+    >>> text_indentation(None)
+    Traceback (most recent call last):
+    TypeError: text must be a string
+
+    >>> text_indentation(12)
+    Traceback (most recent call last):
+    TypeError: text must be a string
+
+    >>> text_indentation(["Hello."])
+    Traceback (most recent call last):
+    TypeError: text must be a string
+
+Missing argument:
+
+    >>> text_indentation()  # doctest: +ELLIPSIS
+    Traceback (most recent call last):
+    TypeError: ...text_indentation() missing 1 required positional argument: 'text'
+
+Docstrings:
+
+    >>> len(__import__('5-text_indentation').__doc__) > 0
+    True
+
+    >>> len(text_indentation.__doc__) > 0
+    True
