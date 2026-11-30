@@ -1,6 +1,8 @@
 #!/usr/bin/python3
 """Unittests for the Rectangle class (models/rectangle.py)."""
 import io
+import json
+import os
 import unittest
 from contextlib import redirect_stdout
 from models.base import Base
@@ -21,8 +23,25 @@ class TestRectangle(unittest.TestCase):
     """Test cases for the Rectangle class."""
 
     def setUp(self):
-        """Reset the id counter."""
+        """Reset the id counter and remove the JSON file."""
         Base._Base__nb_objects = 0
+        self.remove_file()
+
+    def tearDown(self):
+        """Remove the JSON file created by the tests."""
+        self.remove_file()
+
+    @staticmethod
+    def remove_file():
+        """Remove Rectangle.json if it exists."""
+        if os.path.exists("Rectangle.json"):
+            os.remove("Rectangle.json")
+
+    @staticmethod
+    def read_file():
+        """Return the content of Rectangle.json."""
+        with open("Rectangle.json", "r", encoding="utf-8") as f:
+            return f.read()
 
     # ---- documentation ----
     def test_docstrings(self):
@@ -455,6 +474,147 @@ class TestRectangle(unittest.TestCase):
         """No argument is expected."""
         with self.assertRaises(TypeError):
             Rectangle(1, 1).to_dictionary(1)
+
+    # ---- JSON string methods (called on Rectangle) ----
+    def test_to_json_string_none(self):
+        """Rectangle.to_json_string(None) gives '[]'."""
+        self.assertEqual(Rectangle.to_json_string(None), "[]")
+
+    def test_to_json_string_empty_list(self):
+        """Rectangle.to_json_string([]) gives '[]'."""
+        self.assertEqual(Rectangle.to_json_string([]), "[]")
+
+    def test_to_json_string_one_dictionary(self):
+        """Rectangle.to_json_string with the dictionary of an instance."""
+        d = Rectangle(1, 2).to_dictionary()
+        result = Rectangle.to_json_string([d])
+        self.assertIs(type(result), str)
+        self.assertEqual(json.loads(result), [d])
+
+    def test_from_json_string_none(self):
+        """Rectangle.from_json_string(None) gives an empty list."""
+        self.assertEqual(Rectangle.from_json_string(None), [])
+
+    def test_from_json_string_empty_string(self):
+        """Rectangle.from_json_string('') gives an empty list."""
+        self.assertEqual(Rectangle.from_json_string(""), [])
+
+    def test_from_json_string_empty_list(self):
+        """Rectangle.from_json_string('[]') gives an empty list."""
+        self.assertEqual(Rectangle.from_json_string("[]"), [])
+
+    def test_from_json_string_round_trip(self):
+        """Rectangle.from_json_string reads what to_json_string wrote."""
+        ds = [Rectangle(1, 2).to_dictionary(),
+              Rectangle(3, 4, 5, 6).to_dictionary()]
+        result = Rectangle.from_json_string(Rectangle.to_json_string(ds))
+        self.assertIs(type(result), list)
+        self.assertEqual(result, ds)
+
+    # ---- save_to_file (called on Rectangle) ----
+    def test_save_to_file_none(self):
+        """Rectangle.save_to_file(None) creates Rectangle.json with '[]'."""
+        Rectangle.save_to_file(None)
+        self.assertTrue(os.path.exists("Rectangle.json"))
+        self.assertEqual(self.read_file(), "[]")
+
+    def test_save_to_file_empty_list(self):
+        """Rectangle.save_to_file([]) creates Rectangle.json with '[]'."""
+        Rectangle.save_to_file([])
+        self.assertTrue(os.path.exists("Rectangle.json"))
+        self.assertEqual(self.read_file(), "[]")
+
+    def test_save_to_file_one_instance(self):
+        """Rectangle.save_to_file with one instance (exact content)."""
+        Rectangle.save_to_file([Rectangle(1, 2)])
+        self.assertEqual(
+            self.read_file(),
+            '[{"id": 1, "width": 1, "height": 2, "x": 0, "y": 0}]')
+
+    def test_save_to_file_many_instances(self):
+        """Rectangle.save_to_file with several instances."""
+        objs = [Rectangle(1, 2), Rectangle(3, 4, 5, 6), Rectangle(7, 8, 9, 1)]
+        Rectangle.save_to_file(objs)
+        self.assertEqual(json.loads(self.read_file()),
+                         [o.to_dictionary() for o in objs])
+        self.assertEqual(self.read_file(),
+                         Rectangle.to_json_string(
+                             [o.to_dictionary() for o in objs]))
+
+    def test_save_to_file_overwrites_file(self):
+        """Rectangle.save_to_file overwrites the existing file."""
+        Rectangle.save_to_file([Rectangle(1, 2), Rectangle(3, 4, 5, 6)])
+        Rectangle.save_to_file([Rectangle(1, 1)])
+        self.assertEqual(len(json.loads(self.read_file())), 1)
+        Rectangle.save_to_file(None)
+        self.assertEqual(self.read_file(), "[]")
+        Rectangle.save_to_file([Rectangle(1, 2)])
+        Rectangle.save_to_file([])
+        self.assertEqual(self.read_file(), "[]")
+
+    def test_save_to_file_only_its_own_file(self):
+        """Only Rectangle.json is created by Rectangle.save_to_file."""
+        Rectangle.save_to_file([Rectangle(1, 1)])
+        self.assertEqual(sorted(f for f in os.listdir(".")
+                                if f.endswith(".json")), ["Rectangle.json"])
+
+    # ---- load_from_file (called on Rectangle) ----
+    def test_load_from_file_when_file_does_not_exist(self):
+        """Rectangle.load_from_file() gives [] if the file doesn't exist."""
+        result = Rectangle.load_from_file()
+        self.assertIs(type(result), list)
+        self.assertEqual(result, [])
+
+    def test_load_from_file_when_file_exists(self):
+        """Rectangle.load_from_file() gives the saved instances."""
+        objs = [Rectangle(1, 2), Rectangle(3, 4, 5, 6), Rectangle(7, 8, 9, 1)]
+        Rectangle.save_to_file(objs)
+        result = Rectangle.load_from_file()
+        self.assertIs(type(result), list)
+        self.assertEqual(len(result), len(objs))
+        for loaded, original in zip(result, objs):
+            self.assertIs(type(loaded), Rectangle)
+            self.assertIsNot(loaded, original)
+            self.assertEqual(loaded.to_dictionary(),
+                             original.to_dictionary())
+
+    def test_load_from_file_after_none_or_empty(self):
+        """Rectangle.load_from_file() gives [] after saving None or []."""
+        Rectangle.save_to_file(None)
+        self.assertEqual(Rectangle.load_from_file(), [])
+        Rectangle.save_to_file([])
+        self.assertEqual(Rectangle.load_from_file(), [])
+
+    def test_load_from_file_keeps_the_order(self):
+        """The loaded instances are in the saved order."""
+        objs = [Rectangle(1, 1, 0, 0, n) for n in (30, 10, 20)]
+        Rectangle.save_to_file(objs)
+        self.assertEqual([o.id for o in Rectangle.load_from_file()],
+                         [30, 10, 20])
+
+    def test_load_from_file_one_instance(self):
+        """Rectangle.load_from_file() with a single instance."""
+        original = Rectangle(1, 2)
+        Rectangle.save_to_file([original])
+        result = Rectangle.load_from_file()
+        self.assertEqual(len(result), 1)
+        self.assertEqual(str(result[0]), str(original))
+
+    # ---- create (called on Rectangle) ----
+    def test_create_all_attributes(self):
+        """Rectangle.create sets all the attributes."""
+        obj = Rectangle.create(id=5, width=3, height=4, x=1, y=2)
+        self.assertIs(type(obj), Rectangle)
+        self.assertEqual(
+            (obj.id, obj.width, obj.height, obj.x, obj.y),
+            (5, 3, 4, 1, 2))
+
+    def test_create_from_to_dictionary(self):
+        """Rectangle.create rebuilds an equivalent instance."""
+        original = Rectangle(4, 5, 1, 2, 9)
+        copy = Rectangle.create(**original.to_dictionary())
+        self.assertIsNot(copy, original)
+        self.assertEqual(copy.to_dictionary(), original.to_dictionary())
 
 
 if __name__ == "__main__":

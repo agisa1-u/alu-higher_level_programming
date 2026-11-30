@@ -1,6 +1,8 @@
 #!/usr/bin/python3
 """Unittests for the Square class (models/square.py)."""
 import io
+import json
+import os
 import unittest
 from contextlib import redirect_stdout
 from models.base import Base
@@ -22,8 +24,25 @@ class TestSquare(unittest.TestCase):
     """Test cases for the Square class."""
 
     def setUp(self):
-        """Reset the id counter."""
+        """Reset the id counter and remove the JSON file."""
         Base._Base__nb_objects = 0
+        self.remove_file()
+
+    def tearDown(self):
+        """Remove the JSON file created by the tests."""
+        self.remove_file()
+
+    @staticmethod
+    def remove_file():
+        """Remove Square.json if it exists."""
+        if os.path.exists("Square.json"):
+            os.remove("Square.json")
+
+    @staticmethod
+    def read_file():
+        """Return the content of Square.json."""
+        with open("Square.json", "r", encoding="utf-8") as f:
+            return f.read()
 
     # ---- documentation ----
     def test_docstrings(self):
@@ -303,6 +322,144 @@ class TestSquare(unittest.TestCase):
         d = s.to_dictionary()
         d["size"] = 99
         self.assertEqual(s.size, 1)
+
+    # ---- JSON string methods (called on Square) ----
+    def test_to_json_string_none(self):
+        """Square.to_json_string(None) gives '[]'."""
+        self.assertEqual(Square.to_json_string(None), "[]")
+
+    def test_to_json_string_empty_list(self):
+        """Square.to_json_string([]) gives '[]'."""
+        self.assertEqual(Square.to_json_string([]), "[]")
+
+    def test_to_json_string_one_dictionary(self):
+        """Square.to_json_string with the dictionary of an instance."""
+        d = Square(1).to_dictionary()
+        result = Square.to_json_string([d])
+        self.assertIs(type(result), str)
+        self.assertEqual(json.loads(result), [d])
+
+    def test_from_json_string_none(self):
+        """Square.from_json_string(None) gives an empty list."""
+        self.assertEqual(Square.from_json_string(None), [])
+
+    def test_from_json_string_empty_string(self):
+        """Square.from_json_string('') gives an empty list."""
+        self.assertEqual(Square.from_json_string(""), [])
+
+    def test_from_json_string_empty_list(self):
+        """Square.from_json_string('[]') gives an empty list."""
+        self.assertEqual(Square.from_json_string("[]"), [])
+
+    def test_from_json_string_round_trip(self):
+        """Square.from_json_string reads what to_json_string wrote."""
+        ds = [Square(1).to_dictionary(), Square(2, 3, 4).to_dictionary()]
+        result = Square.from_json_string(Square.to_json_string(ds))
+        self.assertIs(type(result), list)
+        self.assertEqual(result, ds)
+
+    # ---- save_to_file (called on Square) ----
+    def test_save_to_file_none(self):
+        """Square.save_to_file(None) creates Square.json with '[]'."""
+        Square.save_to_file(None)
+        self.assertTrue(os.path.exists("Square.json"))
+        self.assertEqual(self.read_file(), "[]")
+
+    def test_save_to_file_empty_list(self):
+        """Square.save_to_file([]) creates Square.json with '[]'."""
+        Square.save_to_file([])
+        self.assertTrue(os.path.exists("Square.json"))
+        self.assertEqual(self.read_file(), "[]")
+
+    def test_save_to_file_one_instance(self):
+        """Square.save_to_file with one instance (exact content)."""
+        Square.save_to_file([Square(1)])
+        self.assertEqual(
+            self.read_file(), '[{"id": 1, "size": 1, "x": 0, "y": 0}]')
+
+    def test_save_to_file_many_instances(self):
+        """Square.save_to_file with several instances."""
+        objs = [Square(1), Square(2, 3, 4), Square(5, 6, 7, 8)]
+        Square.save_to_file(objs)
+        self.assertEqual(json.loads(self.read_file()),
+                         [o.to_dictionary() for o in objs])
+        self.assertEqual(self.read_file(),
+                         Square.to_json_string(
+                             [o.to_dictionary() for o in objs]))
+
+    def test_save_to_file_overwrites_file(self):
+        """Square.save_to_file overwrites the existing file."""
+        Square.save_to_file([Square(1), Square(2, 3, 4)])
+        Square.save_to_file([Square(1)])
+        self.assertEqual(len(json.loads(self.read_file())), 1)
+        Square.save_to_file(None)
+        self.assertEqual(self.read_file(), "[]")
+        Square.save_to_file([Square(1)])
+        Square.save_to_file([])
+        self.assertEqual(self.read_file(), "[]")
+
+    def test_save_to_file_only_its_own_file(self):
+        """Only Square.json is created by Square.save_to_file."""
+        Square.save_to_file([Square(1)])
+        self.assertEqual(sorted(f for f in os.listdir(".")
+                                if f.endswith(".json")), ["Square.json"])
+
+    # ---- load_from_file (called on Square) ----
+    def test_load_from_file_when_file_does_not_exist(self):
+        """Square.load_from_file() gives [] if the file doesn't exist."""
+        result = Square.load_from_file()
+        self.assertIs(type(result), list)
+        self.assertEqual(result, [])
+
+    def test_load_from_file_when_file_exists(self):
+        """Square.load_from_file() gives the saved instances."""
+        objs = [Square(1), Square(2, 3, 4), Square(5, 6, 7, 8)]
+        Square.save_to_file(objs)
+        result = Square.load_from_file()
+        self.assertIs(type(result), list)
+        self.assertEqual(len(result), len(objs))
+        for loaded, original in zip(result, objs):
+            self.assertIs(type(loaded), Square)
+            self.assertIsNot(loaded, original)
+            self.assertEqual(loaded.to_dictionary(),
+                             original.to_dictionary())
+
+    def test_load_from_file_after_none_or_empty(self):
+        """Square.load_from_file() gives [] after saving None or []."""
+        Square.save_to_file(None)
+        self.assertEqual(Square.load_from_file(), [])
+        Square.save_to_file([])
+        self.assertEqual(Square.load_from_file(), [])
+
+    def test_load_from_file_keeps_the_order(self):
+        """The loaded instances are in the saved order."""
+        objs = [Square(1, 0, 0, n) for n in (30, 10, 20)]
+        Square.save_to_file(objs)
+        self.assertEqual([o.id for o in Square.load_from_file()],
+                         [30, 10, 20])
+
+    def test_load_from_file_one_instance(self):
+        """Square.load_from_file() with a single instance."""
+        original = Square(1)
+        Square.save_to_file([original])
+        result = Square.load_from_file()
+        self.assertEqual(len(result), 1)
+        self.assertEqual(str(result[0]), str(original))
+
+    # ---- create (called on Square) ----
+    def test_create_all_attributes(self):
+        """Square.create sets all the attributes."""
+        obj = Square.create(id=5, size=3, x=1, y=2)
+        self.assertIs(type(obj), Square)
+        self.assertEqual((obj.id, obj.size, obj.x, obj.y),
+                         (5, 3, 1, 2))
+
+    def test_create_from_to_dictionary(self):
+        """Square.create rebuilds an equivalent instance."""
+        original = Square(4, 1, 2, 9)
+        copy = Square.create(**original.to_dictionary())
+        self.assertIsNot(copy, original)
+        self.assertEqual(copy.to_dictionary(), original.to_dictionary())
 
 
 if __name__ == "__main__":

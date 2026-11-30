@@ -409,6 +409,82 @@ class TestBase(unittest.TestCase):
         with self.assertRaises(TypeError):
             Rectangle.load_from_file(1)
 
+    # ---- Base called directly ----
+    def test_save_to_file_base_empty_list(self):
+        """Base.save_to_file([]) creates Base.json with '[]'."""
+        Base.save_to_file([])
+        self.assertEqual(self.read("Base.json"), "[]")
+
+    def test_save_to_file_base_none_creates_only_base_json(self):
+        """Base.save_to_file(None) creates only Base.json."""
+        Base.save_to_file(None)
+        self.assertEqual(sorted(f for f in os.listdir(".")
+                                if f.endswith(".json")), ["Base.json"])
+
+    def test_save_to_file_exact_content(self):
+        """The exact content written for each class."""
+        Rectangle.save_to_file([Rectangle(1, 2)])
+        self.assertEqual(self.read("Rectangle.json"),
+                         '[{"id": 1, "width": 1, "height": 2, '
+                         '"x": 0, "y": 0}]')
+        Square.save_to_file([Square(3)])
+        self.assertEqual(self.read("Square.json"),
+                         '[{"id": 2, "size": 3, "x": 0, "y": 0}]')
+
+    def test_save_to_file_none_exact_content(self):
+        """None writes exactly '[]' for each class."""
+        for cls in (Base, Rectangle, Square):
+            with self.subTest(cls=cls.__name__):
+                cls.save_to_file(None)
+                self.assertEqual(self.read(cls.__name__ + ".json"), "[]")
+
+    def test_save_to_file_empty_list_exact_content(self):
+        """An empty list writes exactly '[]' for each class."""
+        for cls in (Base, Rectangle, Square):
+            with self.subTest(cls=cls.__name__):
+                cls.save_to_file([])
+                self.assertEqual(self.read(cls.__name__ + ".json"), "[]")
+
+    def test_load_from_file_base_missing(self):
+        """Base.load_from_file() gives [] if Base.json doesn't exist."""
+        result = Base.load_from_file()
+        self.assertIs(type(result), list)
+        self.assertEqual(result, [])
+
+    def test_load_from_file_base_empty_list(self):
+        """Base.load_from_file() gives [] if Base.json contains '[]'."""
+        Base.save_to_file(None)
+        self.assertEqual(Base.load_from_file(), [])
+
+    def test_load_from_file_base_with_dictionaries(self):
+        """Base has no update method, so it cannot be loaded."""
+        with open("Base.json", "w", encoding="utf-8") as f:
+            f.write('[{"id": 1}]')
+        with self.assertRaises(AttributeError):
+            Base.load_from_file()
+
+    def test_load_from_file_types(self):
+        """Each class loads its own type of instances."""
+        Rectangle.save_to_file([Rectangle(1, 1), Rectangle(2, 2)])
+        Square.save_to_file([Square(1), Square(2), Square(3)])
+        self.assertEqual([type(o) for o in Rectangle.load_from_file()],
+                         [Rectangle, Rectangle])
+        self.assertEqual([type(o) for o in Square.load_from_file()],
+                         [Square, Square, Square])
+
+    def test_to_and_from_json_string_through_subclasses(self):
+        """The static methods can be called on the subclasses."""
+        for cls in (Rectangle, Square):
+            with self.subTest(cls=cls.__name__):
+                self.assertEqual(cls.to_json_string(None), "[]")
+                self.assertEqual(cls.to_json_string([]), "[]")
+                self.assertEqual(cls.from_json_string(None), [])
+                self.assertEqual(cls.from_json_string(""), [])
+                self.assertEqual(cls.from_json_string("[]"), [])
+                self.assertEqual(
+                    cls.from_json_string(cls.to_json_string([{"id": 1}])),
+                    [{"id": 1}])
+
 
 if __name__ == "__main__":
     unittest.main()
